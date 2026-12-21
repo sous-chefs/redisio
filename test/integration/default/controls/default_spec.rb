@@ -48,7 +48,7 @@ control 'redisio-default-runtime-directory-01' do
   impact 1.0
   title 'Redis starts when its runtime directory is missing'
 
-  describe command('systemctl stop redis@savetest && rm -rf /run/redis/savetest && systemctl start redis@savetest && redis-cli -s /run/redis/savetest/redis.sock ping') do
+  describe command("systemctl stop redis@savetest && rm -rf /run/redis/savetest && systemctl start redis@savetest && #{redis_cli_binary} -s /run/redis/savetest/redis.sock ping") do
     its('exit_status') { should eq 0 }
     its('stdout.strip') { should eq 'PONG' }
   end
