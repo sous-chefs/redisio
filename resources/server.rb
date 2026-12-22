@@ -395,6 +395,10 @@ action :create do
   service_type = new_resource.package_install ? 'notify' : 'simple'
   supervision_option = ' --supervised no' unless new_resource.package_install
 
+  # systemd expects runtime directories relative to /run, including /var/run paths.
+  # Chef manages directories outside /run.
+  runtime_directory = resolved_piddir[%r{\A/(?:var/)?run/(.+)\z}, 1]
+
   systemd_unit "#{service_name}.service" do
     content(
       Unit: {
@@ -408,7 +412,8 @@ action :create do
         User: resolved_user,
         Group: resolved_group,
         LimitNOFILE: resolved_descriptors,
-      },
+        RuntimeDirectory: runtime_directory,
+      }.compact,
       Install: {
         WantedBy: 'multi-user.target',
       }

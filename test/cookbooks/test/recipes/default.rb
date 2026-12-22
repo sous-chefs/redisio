@@ -12,6 +12,7 @@ end
 redisio_server 'savetest' do
   package_install true
   port 16_379
+  unixsocket '/var/run/redis/savetest/redis.sock'
   permissions '0640'
   save ['3600 1', '300 100', '60 10000']
   logfile '/var/log/redis/redis-16379.log'

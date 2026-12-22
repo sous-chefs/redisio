@@ -34,9 +34,39 @@ describe 'redisio_server' do
       expect(unit.content[:Service][:ExecStart]).to end_with('--daemonize no')
     end
 
+    it 'creates the runtime directory when the service starts' do
+      expect(chef_run.systemd_unit('redis@6379.service').content[:Service]).to include(RuntimeDirectory: 'redis/6379')
+    end
+
     it { is_expected.to create_systemd_unit('redis@6379.service') }
     it { is_expected.to enable_service('redis@6379') }
     it { is_expected.to start_service('redis@6379') }
+  end
+
+  context 'with a runtime directory under /run' do
+    recipe do
+      redisio_server '6379' do
+        package_install true
+        base_piddir '/run/redis'
+      end
+    end
+
+    it 'uses the path relative to /run' do
+      expect(chef_run.systemd_unit('redis@6379.service').content[:Service]).to include(RuntimeDirectory: 'redis/6379')
+    end
+  end
+
+  context 'with a directory outside /run' do
+    recipe do
+      redisio_server '6379' do
+        package_install true
+        base_piddir '/srv/redis'
+      end
+    end
+
+    it 'leaves the directory under Chef management' do
+      expect(chef_run.systemd_unit('redis@6379.service').content[:Service]).not_to have_key(:RuntimeDirectory)
+    end
   end
 
   context 'with an existing breadcrumb' do
