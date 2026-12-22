@@ -2,6 +2,13 @@
 
 This file is used to list changes made in each version of the redisio cookbook.
 
+## [8.1.1](https://github.com/sous-chefs/redisio/compare/v8.1.0...v8.1.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* recreate Redis instance PID directories on service start ([#543](https://github.com/sous-chefs/redisio/issues/543)) ([a87812b](https://github.com/sous-chefs/redisio/commit/a87812b553b51a43aa3348e06bce9f08178948da))
+
 ## [8.1.0](https://github.com/sous-chefs/redisio/compare/v8.0.0...v8.1.0) (2026-11-26)
 
 
