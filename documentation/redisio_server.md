@@ -56,3 +56,33 @@ redisio_server 'savetest' do
   logfile '/var/log/redis/redis-16379.log'
 end
 ```
+
+## Redis server controls
+
+Each optional directive below is omitted until set. The same property names
+work in `redisio_configure` defaults and individual server entries. Use Redis 6
+or later with these controls. An explicit `false` writes `no`.
+
+| Property | Effect |
+| --- | --- |
+| `dynamic_hz` | Adapt the background task frequency to client load. |
+| `active_expire_effort` | Choose expiry work from 1 to 10. |
+| `lazyfree_lazy_eviction` | Release evicted keys in the background. |
+| `lazyfree_lazy_expire` | Release expired keys in the background. |
+| `lazyfree_lazy_server_del` | Release replaced keys in the background. |
+| `latency_monitor_threshold` | Record events at or above this many milliseconds. Zero disables monitoring. |
+| `rdb_save_incremental_fsync` | Sync RDB snapshot writes incrementally. |
+| `aof_use_rdb_preamble` | Start rewritten append-only files with an RDB preamble. |
+| `replica_announce_ip` | Advertise a replica address to the primary. |
+| `replica_announce_port` | Advertise a replica port from 1 to 65535. |
+| `restart_policy` | Set systemd Restart to `no`, `on-failure` or `always`. |
+
+Use `logfile 'stdout'` or an empty string for standard output. The `replicaof`
+hash accepts either symbols or strings for `address` and `port`.
+
+## Retaining data on removal
+
+Use `preserve_data true` with `redisio_server` and `action :delete` to leave
+the data directory in place. The default is still to delete it. Keep retained
+data separate from the runtime directory. Service, configuration and log files
+are still removed.

@@ -17,6 +17,10 @@ Compatibility wrapper that expands the legacy `default_settings` plus `servers` 
 - `package_install` (`Boolean`, default: `false`): Package install compatibility hint
 - `package_name`, `install_dir`, `bin_path`: Compatibility hints for downstream server resources
 
+An entry without a name or port uses `6379` as its instance name and port.
+Per-server values override shared [server controls](redisio_server.md#redis-server-controls),
+including explicit `false` and `0`.
+
 ## Examples
 
 ```ruby

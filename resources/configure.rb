@@ -31,9 +31,13 @@ end
 action :create do
   normalized_servers.each do |server|
     merged = merged_defaults(server)
-    instance_name = (merged['name'] || merged['port']).to_s
+    instance_name = (merged['name'] || merged.fetch('port', 6379)).to_s
 
     redisio_server instance_name do
+      RedisioCookbook::Helpers::SERVER_DIRECTIVES.each do |key|
+        public_send(key, merged[key.to_s]) if merged.key?(key.to_s)
+      end
+      restart_policy merged['restart_policy'] if merged.key?('restart_policy')
       version new_resource.version || merged['version']
       base_piddir new_resource.base_piddir
       user merged.fetch('user', new_resource.user)

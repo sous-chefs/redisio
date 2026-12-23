@@ -38,6 +38,14 @@ control 'redisio-default-config-01' do
   describe file('/etc/redis/savetest.conf') do
     it { should exist }
     its('mode') { should cmp '0640' }
+    its('content') { should include 'lazyfree-lazy-eviction no' }
+    its('content') { should include 'lazyfree-lazy-expire yes' }
+    its('content') { should include 'lazyfree-lazy-server-del yes' }
+    its('content') { should include 'latency-monitor-threshold 12' }
+    its('content') { should include 'active-expire-effort 3' }
+    its('content') { should include 'aof-use-rdb-preamble no' }
+    its('content') { should include 'rdb-save-incremental-fsync yes' }
+    its('content') { should include 'dynamic-hz yes' }
     its('content') { should match(/save 3600 1/) }
     its('content') { should match(/save 300 100/) }
     its('content') { should match(/save 60 10000/) }
