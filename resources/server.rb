@@ -97,6 +97,23 @@ action_class do
     ((node_memory_kb * 1024 * (new_resource.maxmemory.to_f / 100.0)) / server_count).round.to_s
   end
 
+  def extra_server_directives
+    RedisioCookbook::Helpers::SERVER_DIRECTIVES.each_with_object({}) do |key, options|
+      value = new_resource.public_send(key)
+      next if value.nil?
+
+      options[key.to_s.tr('_', '-')] = case value
+                                       when true then 'yes'
+                                       when false then 'no'
+                                       else value
+                                       end
+    end
+  end
+
+  def directory_prefix(path)
+    ::File.join(::File.exist?(path) ? ::File.realpath(path) : ::File.expand_path(path), '')
+  end
+
   def resolved_save
     return new_resource.save.each_line.to_a if new_resource.save.respond_to?(:each_line) && !new_resource.save.is_a?(Array)
 
@@ -270,7 +287,7 @@ action :create do
     timeout: new_resource.timeout,
     keepalive: new_resource.keepalive,
     loglevel: new_resource.loglevel,
-    logfile: new_resource.logfile,
+    logfile: ['', 'stdout'].include?(new_resource.logfile) ? '""' : new_resource.logfile,
     syslogenabled: new_resource.syslogenabled,
     syslogfacility: new_resource.syslogfacility,
     save: resolved_save,
@@ -278,7 +295,7 @@ action :create do
     rdbcompression: new_resource.rdbcompression,
     rdbchecksum: new_resource.rdbchecksum,
     dbfilename: new_resource.dbfilename,
-    replicaof: new_resource.replicaof,
+    replicaof: deep_stringify_keys(new_resource.replicaof),
     protected_mode: new_resource.protected_mode,
     masterauth: secrets.fetch(:masterauth, new_resource.masterauth),
     replicaservestaledata: new_resource.replicaservestaledata,
@@ -347,6 +364,10 @@ action :create do
     tlssessioncachetimeout: new_resource.tlssessioncachetimeout,
   }
 
+  # Leave existing breadcrumbs unchanged unless a new directive is requested.
+  extras = extra_server_directives
+  config_variables[:server_directives] = extras unless extras.empty?
+
   previous_fingerprint = read_breadcrumb
   track_config_inputs = new_resource.breadcrumb || !previous_fingerprint.nil?
 
@@ -413,6 +434,7 @@ action :create do
         Group: resolved_group,
         LimitNOFILE: resolved_descriptors,
         RuntimeDirectory: runtime_directory,
+        Restart: new_resource.restart_policy,
       }.compact,
       Install: {
         WantedBy: 'multi-user.target',
@@ -428,6 +450,12 @@ action :create do
 end
 
 action :delete do
+  if new_resource.preserve_data
+    data = directory_prefix(new_resource.datadir)
+    runtime = directory_prefix(resolved_piddir)
+    raise ArgumentError, 'The runtime and retained data directories must be separate' if data.start_with?(runtime) || runtime.start_with?(data)
+  end
+
   service service_name do
     action %i(stop disable)
     supports status: true, restart: true
@@ -461,8 +489,10 @@ action :delete do
     action :delete
   end
 
-  directory new_resource.datadir do
-    recursive true
-    action :delete
+  unless new_resource.preserve_data
+    directory new_resource.datadir do
+      recursive true
+      action :delete
+    end
   end
 end

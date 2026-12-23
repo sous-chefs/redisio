@@ -1064,6 +1064,9 @@ aclfile <%= @aclfile %>
 #
 # include /path/to/local.conf
 # include /path/to/other.conf
+<% (@server_directives || {}).each do |directive, value| -%>
+<%= directive %> <%= value %>
+<% end -%>
 <% unless @includes.nil? %>
   <% @includes.each do |include_option| %>
     <%= "include #{include_option}" %>

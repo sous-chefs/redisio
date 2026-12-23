@@ -28,6 +28,11 @@ describe 'redisio_server' do
 
     it { is_expected.to create_directory('/etc/redis') }
     it { is_expected.to create_template('/etc/redis/6379.conf') }
+    it 'leaves optional settings to Redis and preserves prior breadcrumb inputs' do
+      expect(chef_run.template('/etc/redis/6379.conf').variables).not_to have_key(:server_directives)
+      expect(chef_run.systemd_unit('redis@6379.service').content[:Service]).not_to have_key(:Restart)
+    end
+
     it 'keeps readiness notifications for package installations' do
       unit = chef_run.systemd_unit('redis@6379.service')
       expect(unit.content[:Service]).to include(Type: 'notify')
@@ -178,6 +183,70 @@ describe 'redisio_server' do
       expect(chef_run).to run_execute('restore Redis executable context for /opt/redis/bin/redis-server')
       expect(chef_run.execute('restore Redis executable context for /opt/redis/bin/redis-server')).to notify('service[redis@6379]').to(:restart).delayed
     end
+  end
+
+  context 'with optional persistence and replication settings' do
+    recipe do
+      redisio_server '6379' do
+        package_install true
+        logfile 'stdout'
+        replicaof address: 'primary.local', port: 6380
+        replica_announce_ip '192.0.2.1'
+        replica_announce_port 6378
+        dynamic_hz true
+        active_expire_effort 4
+        lazyfree_lazy_eviction true
+        lazyfree_lazy_expire false
+        lazyfree_lazy_server_del true
+        latency_monitor_threshold 0
+        rdb_save_incremental_fsync false
+        aof_use_rdb_preamble true
+        restart_policy 'on-failure'
+      end
+    end
+
+    it 'tracks the requested directives including explicit zero and false' do
+      [
+        'logfile ""', 'replicaof primary.local 6380', 'replica-announce-ip 192.0.2.1', 'replica-announce-port 6378',
+        'dynamic-hz yes', 'active-expire-effort 4', 'lazyfree-lazy-eviction yes', 'lazyfree-lazy-expire no',
+        'lazyfree-lazy-server-del yes', 'latency-monitor-threshold 0', 'rdb-save-incremental-fsync no', 'aof-use-rdb-preamble yes'
+      ].each do |line|
+        is_expected.to render_file('/etc/redis/6379.conf').with_content(/^#{Regexp.escape(line)}$/)
+      end
+      expect(chef_run.systemd_unit('redis@6379.service').content[:Service][:Restart]).to eq('on-failure')
+    end
+
+    it 'rejects out-of-range settings' do
+      resource = chef_run.find_resource(:redisio_server, '6379')
+      { active_expire_effort: 11, latency_monitor_threshold: -1, replica_announce_port: 65_536, restart_policy: 'sometimes' }.each do |key, value|
+        expect { resource.public_send(key, value) }.to raise_error(Chef::Exceptions::ValidationFailed)
+      end
+    end
+  end
+
+  context 'when deleting a server with retained data' do
+    recipe do
+      redisio_server '6379' do
+        package_install true
+        preserve_data true
+        action :delete
+      end
+    end
+
+    it { is_expected.not_to delete_directory('/var/lib/redis') }
+    it { is_expected.to delete_file('/etc/redis/6379.conf') }
+  end
+
+  context 'when retained data overlaps a runtime directory' do
+    recipe do
+      redisio_server '6379' do
+        preserve_data true
+        datadir '/var/run/redis/6379/storage'
+        action :delete
+      end
+    end
+
+    it { expect { chef_run }.to raise_error(ArgumentError, /retained data/) }
   end
 
   context 'with a named secondary instance' do

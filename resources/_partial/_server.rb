@@ -68,3 +68,16 @@ property :ulimit, Integer, default: 0
 property :breadcrumb, [true, false], default: true
 property :template_cookbook, String, default: 'redisio'
 property :template_source, String, default: 'redis.conf.erb'
+
+property :preserve_data, [true, false], default: false
+property :restart_policy, String, equal_to: %w(no on-failure always)
+property :dynamic_hz, [true, false]
+property :active_expire_effort, Integer, callbacks: { 'must be from 1 to 10' => proc { |n| (1..10).cover?(n) } }
+property :lazyfree_lazy_eviction, [true, false]
+property :lazyfree_lazy_expire, [true, false]
+property :lazyfree_lazy_server_del, [true, false]
+property :latency_monitor_threshold, Integer, callbacks: { 'must be nonnegative' => proc { |n| n >= 0 } }
+property :rdb_save_incremental_fsync, [true, false]
+property :aof_use_rdb_preamble, [true, false]
+property :replica_announce_ip, String, regex: /\A[\w.:-]+\z/
+property :replica_announce_port, Integer, callbacks: { 'must be a valid port' => proc { |n| (1..65_535).cover?(n) } }

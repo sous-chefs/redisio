@@ -19,6 +19,23 @@ describe 'redisio_configure' do
       .and_return(double(stdout: version_output))
   end
 
+  context 'with no explicit port or name' do
+    recipe do
+      redisio_configure 'default' do
+        package_install true
+        default_settings dynamic_hz: true, replica_announce_port: 6380
+        servers [{ dynamic_hz: false, latency_monitor_threshold: 12, restart_policy: 'always' }]
+      end
+    end
+
+    it 'inherits defaults and applies per-server overrides on the default instance' do
+      %w(dynamic-hz:no replica-announce-port:6380 latency-monitor-threshold:12).each do |pair|
+        is_expected.to render_file('/etc/redis/6379.conf').with_content(pair.tr(':', ' '))
+      end
+      expect(chef_run.systemd_unit('redis@6379.service').content[:Service][:Restart]).to eq('always')
+    end
+  end
+
   context 'with nil servers' do
     recipe do
       redisio_configure 'default' do
