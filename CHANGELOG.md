@@ -2,6 +2,13 @@
 
 This file is used to list changes made in each version of the redisio cookbook.
 
+## [8.2.0](https://github.com/sous-chefs/redisio/compare/v8.1.1...v8.2.0) (2026-12-23)
+
+
+### Features
+
+* control Redis persistence, replication and data retention ([#545](https://github.com/sous-chefs/redisio/issues/545)) ([5c0a561](https://github.com/sous-chefs/redisio/commit/5c0a5615b15fbbc4cdfa610658d81df12c01a654))
+
 ## [8.1.1](https://github.com/sous-chefs/redisio/compare/v8.1.0...v8.1.1) (2026-12-22)
 
 
