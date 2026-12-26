@@ -36,6 +36,42 @@ describe 'redisio_configure' do
     end
   end
 
+  context 'with command aliases from a Chef environment' do
+    override_attributes['redisio']['rename_commands'] = { 'FLUSHALL' => 'flushall_unsafe_34562', 'FLUSHDB' => 'flushdb_unsafe_87451' }
+
+    recipe do
+      redisio_configure 'environment' do
+        package_install true
+        servers [{}, { 'name' => 'savetest', 'rename_commands' => {} }]
+      end
+    end
+
+    it 'applies environment aliases unless the instance overrides them' do
+      is_expected.to render_file('/etc/redis/6379.conf').with_content(/^\s*rename-command FLUSHALL flushall_unsafe_34562$/)
+      is_expected.to render_file('/etc/redis/6379.conf').with_content(/^\s*rename-command FLUSHDB flushdb_unsafe_87451$/)
+      is_expected.not_to render_file('/etc/redis/savetest.conf').with_content(/^\s*rename-command /)
+    end
+  end
+
+  context 'with access and client memory settings' do
+    recipe do
+      redisio_configure 'default' do
+        package_install true
+        default_settings(
+          'acllog_max_len' => 0,
+          'acl_pubsub_default' => 'resetchannels',
+          'masteruser' => 'replication',
+          'maxmemory_clients' => 1_048_576
+        )
+      end
+    end
+
+    it { is_expected.to render_file('/etc/redis/6379.conf').with_content(/^acllog-max-len 0$/) }
+    it { is_expected.to render_file('/etc/redis/6379.conf').with_content(/^acl-pubsub-default resetchannels$/) }
+    it { is_expected.to render_file('/etc/redis/6379.conf').with_content(/^masteruser replication$/) }
+    it { is_expected.to render_file('/etc/redis/6379.conf').with_content(/^maxmemory-clients 1048576$/) }
+  end
+
   context 'with nil servers' do
     recipe do
       redisio_configure 'default' do

@@ -86,3 +86,15 @@ Use `preserve_data true` with `redisio_server` and `action :delete` to leave
 the data directory in place. The default is still to delete it. Keep retained
 data separate from the runtime directory. Service, configuration and log files
 are still removed.
+
+## Access and client memory
+
+These optional settings apply to Redis 7.2 and can also be passed through
+`redisio_configure`. Omitted properties use the Redis configuration default.
+
+| Property | Effect |
+| --- | --- |
+| `acllog_max_len` | Set the maximum number of ACL log entries. Zero disables the log. |
+| `acl_pubsub_default` | Set the default channel permissions for new ACL users. |
+| `masteruser` | Authenticate the replica with this primary ACL username and `masterauth`. |
+| `maxmemory_clients` | Limit aggregate client memory in bytes. Zero disables client eviction. |
