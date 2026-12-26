@@ -112,7 +112,7 @@ action :create do
       replbacklogttl merged.fetch('replbacklogttl', 3600)
       replicapriority merged.fetch('replicapriority', '100')
       requirepass merged['requirepass']
-      rename_commands merged['rename_commands']
+      rename_commands merged.fetch('rename_commands') { node.dig('redisio', 'rename_commands') }
       maxmemory merged['maxmemory']
       maxmemorypolicy merged['maxmemorypolicy']
       maxmemorysamples merged['maxmemorysamples']

@@ -81,3 +81,8 @@ property :rdb_save_incremental_fsync, [true, false]
 property :aof_use_rdb_preamble, [true, false]
 property :replica_announce_ip, String, regex: /\A[\w.:-]+\z/
 property :replica_announce_port, Integer, callbacks: { 'must be a valid port' => proc { |n| (1..65_535).cover?(n) } }
+
+property :acllog_max_len, Integer, callbacks: { 'must be nonnegative' => proc { |n| n >= 0 } }
+property :acl_pubsub_default, String, equal_to: %w(allchannels resetchannels)
+property :masteruser, String, regex: /\A[\w.:-]+\z/
+property :maxmemory_clients, Integer, callbacks: { 'must be nonnegative' => proc { |n| n >= 0 } }

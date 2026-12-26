@@ -6,7 +6,9 @@ module RedisioCookbook
   module Helpers
     SERVER_DIRECTIVES = %i(dynamic_hz active_expire_effort lazyfree_lazy_eviction lazyfree_lazy_expire
                            lazyfree_lazy_server_del latency_monitor_threshold rdb_save_incremental_fsync
-                           aof_use_rdb_preamble replica_announce_ip replica_announce_port).freeze
+                           aof_use_rdb_preamble replica_announce_ip replica_announce_port
+                           acllog_max_len acl_pubsub_default masteruser
+                           maxmemory_clients).freeze
 
     def platform_package_name
       return 'redis6' if platform_family?('amazon')

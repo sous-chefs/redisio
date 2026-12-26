@@ -32,3 +32,9 @@ redisio_configure 'default' do
   ]
 end
 ```
+
+## Environment command aliases
+
+Set `redisio.rename_commands` in environment attributes to supply aliases to
+instances created by this wrapper. A `rename_commands` entry in `default_settings`
+or a server replaces that map. An empty map clears inherited aliases for that instance.
